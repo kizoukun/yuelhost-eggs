@@ -49,9 +49,10 @@ cp -rf server.properties.bak server.properties
 cp -rf permissions.json.bak permissions.json
 cp -rf allowlist.json.bak allowlist.json
 
-if [ -n "${FIRST_INSTALL}" ]; then
-    sed -i 's/^allow-list=.*/allow-list=false/' server.properties
-fi
+# YuelHost: turn the allow-list off on every install and reinstall
+sed -i -e 's/^allow-list=.*/allow-list=false/' -e 's/^white-list=.*/white-list=false/' server.properties
+grep -q '^allow-list=' server.properties || printf '\nallow-list=false\n' >> server.properties
+echo -e "Allow-list turned off (allow-list=false)"
 
 chmod +x bedrock_server
 
