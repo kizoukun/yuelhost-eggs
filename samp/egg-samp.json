@@ -1,0 +1,31 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PTERODACTYL PANEL - PTERODACTYL.IO",
+    "meta": {
+        "version": "PTDL_v2",
+        "update_url": "https://raw.githubusercontent.com/kizoukun/yuelhost-eggs/main/samp/egg-samp.json"
+    },
+    "exported_at": "2026-12-03T16:03:41+00:00",
+    "name": "GTA SA-MP 0.3.7 (samp03svr)",
+    "author": "kizoukungaming@gmail.com",
+    "description": "Original SA-MP 0.3.7 R2-1 Linux server (samp03svr), for gamemodes and plugins that need it instead of open.mp.\n\nfiles.sa-mp.com is offline; the installer downloads the archive from a GitHub mirror and checks its SHA-256.",
+    "features": null,
+    "docker_images": {
+        "ghcr.io/parkervcp/games:samp": "ghcr.io/parkervcp/games:samp"
+    },
+    "file_denylist": [],
+    "startup": "./samp03svr",
+    "config": {
+        "files": "{\n    \"server.cfg\": {\n        \"parser\": \"file\",\n        \"find\": {\n            \"port\": \"port {{server.build.default.port}}\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": \"Started server on\"\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!/bin/bash\n# SA-MP 0.3.7 R2-1 Linux server (samp03svr).\n# files.sa-mp.com is offline, so the archive comes from a GitHub mirror and is checked\n# against the SHA-256 published in github.com/BigETI/samp-hashes.\n\napt update\napt install -y curl ca-certificates\n\nSAMP_URL=https://raw.githubusercontent.com/KrustyKoyle/files.sa-mp.com-Archive/master/samp037svr_R2-1.tar.gz\nSAMP_SHA256=f8ead0b15683fc34f13a7a84ba9ea7252b17c5e3161d8255364e1abedd697a53\n\nmkdir -p /mnt/server\ncd /tmp\n\ncurl -fsSL -o samp.tar.gz \"${SAMP_URL}\" || { echo \"Download failed\"; exit 1; }\necho \"${SAMP_SHA256}  samp.tar.gz\" | sha256sum -c - || { echo \"Checksum mismatch, not installing\"; exit 1; }\ntar -xzf samp.tar.gz\n\n# Binaries are always replaced, so a reinstall repairs them.\n# server.cfg, gamemodes, filterscripts, plugins and scriptfiles are only added when missing.\ncp -f samp03/samp03svr samp03/samp-npc samp03/announce /mnt/server/\nFIRST_INSTALL=0\n[ -f /mnt/server/server.cfg ] || FIRST_INSTALL=1\ncp -rn samp03/. /mnt/server/\nmkdir -p /mnt/server/plugins\nchmod +x /mnt/server/samp03svr /mnt/server/samp-npc /mnt/server/announce\n\nif [ \"${FIRST_INSTALL}\" == \"1\" ]; then\n    RCON=$(head -c 12 /dev/urandom | od -An -tx1 | tr -d ' \\n')\n    sed -i \"s/^rcon_password .*/rcon_password ${RCON}/\" /mnt/server/server.cfg\nfi\n\nrm -rf /tmp/samp03 /tmp/samp.tar.gz\n\necho \"-----------------------------------------\"\necho \"Installation completed\"\necho \"-----------------------------------------\"\n",
+            "container": "ghcr.io/parkervcp/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": []
+}

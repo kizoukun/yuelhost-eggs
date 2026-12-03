@@ -11,6 +11,7 @@ Pterodactyl eggs and yolks (Docker images) used on YuelHost.
 | [n8n](n8n) | `ghcr.io/kizoukun/yolks:n8n` |
 | [Vanilla Bedrock](minecraft_bedrock) | `ghcr.io/pelican-eggs/yolks:debian` |
 | [GTA SA-MP (open.mp)](openmp) | `ghcr.io/parkervcp/games:samp` |
+| [GTA SA-MP 0.3.7 (samp03svr)](samp) | `ghcr.io/parkervcp/games:samp` |
 
 Import an egg in the panel under **Admin → Nests → Import Egg** using the `egg-*.json` file.
 
