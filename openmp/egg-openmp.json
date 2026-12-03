@@ -1,0 +1,42 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PTERODACTYL PANEL - PTERODACTYL.IO",
+    "meta": {
+        "version": "PTDL_v2",
+        "update_url": "https://raw.githubusercontent.com/kizoukun/yuelhost-eggs/main/openmp/egg-openmp.json"
+    },
+    "exported_at": "2026-12-03T15:45:59+00:00",
+    "name": "GTA SA-MP (open.mp)",
+    "author": "kizoukungaming@gmail.com",
+    "description": "open.mp server for GTA San Andreas multiplayer. Runs SA-MP 0.3.7 gamemodes and accepts SA-MP 0.3.7 clients.\n\nReplaces the old SA-MP egg, whose installer downloaded from files.sa-mp.com (no longer online).",
+    "features": null,
+    "docker_images": {
+        "ghcr.io/parkervcp/games:samp": "ghcr.io/parkervcp/games:samp"
+    },
+    "file_denylist": [],
+    "startup": "LD_LIBRARY_PATH=./lib ./omp-server",
+    "config": {
+        "files": "{\n    \"config.json\": {\n        \"parser\": \"json\",\n        \"find\": {\n            \"network.port\": \"{{server.build.default.port}}\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": \"started on port\"\n}",
+        "logs": "{}",
+        "stop": "exit"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!/bin/bash\n# open.mp server (runs SA-MP 0.3.7 gamemodes and clients).\n# files.sa-mp.com is gone, so the old SA-MP egg can no longer install.\n\napt update\napt install -y curl ca-certificates\n\nmkdir -p /mnt/server\ncd /tmp\n\nif [ -z \"${VERSION}\" ] || [ \"${VERSION}\" == \"latest\" ]; then\n    DOWNLOAD_URL=https://github.com/openmultiplayer/open.mp/releases/latest/download/open.mp-linux-x86-dynssl.tar.gz\nelse\n    DOWNLOAD_URL=https://github.com/openmultiplayer/open.mp/releases/download/${VERSION}/open.mp-linux-x86-dynssl.tar.gz\nfi\n\necho \"Downloading ${DOWNLOAD_URL}\"\ncurl -fsSL -o openmp.tar.gz \"${DOWNLOAD_URL}\" || { echo \"Download failed\"; exit 1; }\nmkdir -p openmp\ntar -xzf openmp.tar.gz -C openmp\n\n# Server binary and components are always replaced, so a reinstall updates open.mp.\n# Everything else (config.json, gamemodes, filterscripts, scriptfiles, ...) is only added when missing.\ncp -f openmp/Server/omp-server /mnt/server/omp-server\nmkdir -p /mnt/server/components\ncp -rf openmp/Server/components/. /mnt/server/components/\ncp -rn openmp/Server/. /mnt/server/\nchmod +x /mnt/server/omp-server\n\n# omp-server is 32-bit and needs libatomic.so.1, which the samp runtime image does not ship.\ndpkg --add-architecture i386\napt update\napt download libatomic1:i386\ndpkg-deb -x libatomic1_*_i386.deb libatomic\nmkdir -p /mnt/server/lib\ncp -L libatomic/usr/lib/i386-linux-gnu/libatomic.so.1 /mnt/server/lib/\n\nrm -rf /tmp/openmp /tmp/openmp.tar.gz /tmp/libatomic /tmp/libatomic1_*_i386.deb\n\necho \"-----------------------------------------\"\necho \"Installation completed\"\necho \"-----------------------------------------\"\n",
+            "container": "ghcr.io/parkervcp/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "open.mp Version",
+            "description": "open.mp release tag, for example v1.6.7.3218. Leave as latest for the newest release. Reinstall to update.",
+            "env_variable": "VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:30",
+            "field_type": "text"
+        }
+    ]
+}
