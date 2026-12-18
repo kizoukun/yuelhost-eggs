@@ -26,5 +26,8 @@ Images live in [`yolks/`](yolks) and are built and pushed to GHCR by GitHub Acti
 | `ghcr.io/kizoukun/yolks:hermes_agent` | [`yolks/hermes_agent`](yolks/hermes_agent) | `hermes_agent` (latest release), `hermes_agent_<version>` |
 | `ghcr.io/kizoukun/yolks:nginx_php_<version>` | [`yolks/nginx_php`](yolks/nginx_php) | `nginx_php_8.2`, `nginx_php_8.3`, `nginx_php_8.4`, `nginx_php_8.5` |
 | `ghcr.io/kizoukun/yolks:n8n` | [`yolks/n8n`](yolks/n8n) | `n8n` (latest stable release), `n8n_<version>` |
+| `ghcr.io/kizoukun/yolks:nodejs_<major>` | [`yolks/nodejs`](yolks/nodejs) | `nodejs_22`, `nodejs_24`, `nodejs_26` (newest release of each line), `nodejs_<version>` |
 
 The Hermes Agent and n8n workflows check for a new upstream release every 6 hours and can be run manually with a specific version. The Nginx PHP images are rebuilt weekly for Alpine security updates.
+
+The Node.js images replace `ghcr.io/parkervcp/yolks:nodejs_*` with the same packages and entrypoint. The upstream tags are rebuilt rarely, so customer servers kept running Node.js releases with known vulnerabilities. The workflow checks nodejs.org every 6 hours and builds each line as soon as the official `node:<version>-trixie-slim` image is published. Node.js 20 is end-of-life and is not built.
