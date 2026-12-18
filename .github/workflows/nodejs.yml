@@ -1,0 +1,76 @@
+name: Node.js yolks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "yolks/nodejs/**"
+      - ".github/workflows/nodejs.yml"
+  schedule:
+    # Pick up Node.js security releases soon after the official image ships them.
+    - cron: "41 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/yolks
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        major: ["22", "24", "26"]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Resolve newest Node.js ${{ matrix.major }} with an official image
+        id: version
+        run: |
+          version=$(curl -fsSL https://nodejs.org/dist/index.json \
+            | jq -r --arg m "v${{ matrix.major }}." '[.[] | select(.version | startswith($m))][0].version' \
+            | sed 's/^v//')
+          if ! echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "Unexpected Node.js version: $version" >&2
+            exit 1
+          fi
+          # nodejs.org publishes before Docker Hub; wait for the official image.
+          if ! docker manifest inspect "node:$version-trixie-slim" > /dev/null 2>&1; then
+            echo "node:$version-trixie-slim is not on Docker Hub yet"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Skip scheduled run if this release is already published
+        id: check
+        if: github.event_name == 'schedule' && steps.version.outputs.skip != 'true'
+        run: |
+          if docker manifest inspect "$IMAGE:nodejs_${{ steps.version.outputs.version }}" > /dev/null 2>&1; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: docker/setup-buildx-action@v4
+        if: steps.version.outputs.skip != 'true' && steps.check.outputs.skip != 'true'
+
+      - uses: docker/build-push-action@v7
+        if: steps.version.outputs.skip != 'true' && steps.check.outputs.skip != 'true'
+        with:
+          context: yolks/nodejs
+          platforms: linux/amd64
+          pull: true
+          build-args: NODE_VERSION=${{ steps.version.outputs.version }}
+          tags: |
+            ${{ env.IMAGE }}:nodejs_${{ matrix.major }}
+            ${{ env.IMAGE }}:nodejs_${{ steps.version.outputs.version }}
+          push: true
